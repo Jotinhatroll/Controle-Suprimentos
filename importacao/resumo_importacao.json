@@ -1,0 +1,28 @@
+{
+  "source": "Patrimonio Praça e Marista.xlsx",
+  "records": 108,
+  "origins": {
+    "PRAÇA": 76,
+    "MARISTA": 32
+  },
+  "blank_serial": 3,
+  "blank_brand": 11,
+  "duplicate_serial_values": {
+    "PT-550": 2,
+    "PT-654": 2,
+    "PT-009": 3,
+    "PT-010": 2,
+    "PT-14": 2,
+    "PT-554": 2,
+    "PT-724": 2,
+    "PT-60": 2
+  },
+  "mapping": {
+    "Produto": "name",
+    "Serial": "serial_number",
+    "Marca": "brand",
+    "Observação": "notes",
+    "Origem": "jobs/location"
+  },
+  "notes": "Registros repetidos mantidos individualmente; nenhum status, valor de aquisição, data ou vida útil inferidos."
+}
