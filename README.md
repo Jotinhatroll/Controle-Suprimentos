@@ -18,6 +18,9 @@ MVP inicial em React + Vite + Supabase. O projeto separa o controle patrimonial 
 
 Sem `.env`, o sistema abre em modo demonstração com dados fictícios. Esses dados não são persistidos.
 
+## Publicar no GitHub Pages
+O workflow `.github/workflows/deploy.yml` compila e publica o aplicativo automaticamente a cada atualização na branch `main`. Nas configurações de Pages do repositório, selecione **GitHub Actions** como fonte de publicação.
+
 ## Configurar Supabase
 1. Crie um projeto Supabase.
 2. No SQL Editor, execute `supabase/schema.sql`.
