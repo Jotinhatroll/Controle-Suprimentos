@@ -10,7 +10,7 @@ const initialEquipmentForm = {
  marca:'', grupo:'MATERIAL PARA PROTEÇÕES COLETIVAS', unidade:'Unidade', checklist:'FVM - 19 - METAIS',
  categoria:'Ferramenta', codigoBarras:'', ca:'', obra:'Almoxarifado central', setor:'',
  centroCusto:'', responsavel:'', valor:'', condicao:'Boa', ativo:true, controladoPorItem:false,
- retiradaUnica:false
+ retiradaUnica:false, imagem:''
 };
 
 function readLocalData(key, fallback) {
@@ -229,6 +229,7 @@ export default function App() {
     ativo:form.ativo,
     controladoPorItem:form.controladoPorItem,
     retiradaUnica:form.retiradaUnica,
+    imagem:form.imagem,
     obra:form.obra,
     setor:form.setor,
     centroCusto:form.centroCusto,
@@ -362,7 +363,7 @@ export default function App() {
      </div>
      <div className="form-row product-grid-3">
       <label>Tipo de Produto<select value={form.categoria} onChange={e=>setForm({...form,categoria:e.target.value})}><option>Ferramenta</option><option>Máquina</option><option>Equipamento</option><option>Ferramenta elétrica</option><option>Informática</option><option>Mobiliário</option><option>Outro</option></select></label>
-      <label>Código de Barras (Patrimônio)<input value={form.codigoBarras} onChange={e=>setForm({...form,codigoBarras:e.target.value})} placeholder="Gerar"/></label>
+      <label>Código de Barras (Patrimônio)<div className="barcode-field"><input value={form.codigoBarras} onChange={e=>setForm({...form,codigoBarras:e.target.value})}/><button type="button" onClick={()=>setForm({...form,codigoBarras:`PAT-${Date.now().toString().slice(-8)}`})}>Gerar</button></div></label>
       <label>C.A.<input value={form.ca} onChange={e=>setForm({...form,ca:e.target.value})}/></label>
      </div>
     </div>
@@ -377,14 +378,9 @@ export default function App() {
    </div>
    <h3 className="product-images-title">Imagens</h3>
    <label className="product-image-drop">
-    <input type="file" accept="image/*" hidden/>
-    <span className="product-image-empty">Nenhuma imagem selecionada</span>
+    <input type="file" accept="image/*" hidden onChange={e=>{const file=e.target.files?.[0]; if(!file)return; const reader=new FileReader(); reader.onload=()=>setForm({...form,imagem:String(reader.result)}); reader.readAsDataURL(file)}}/>
+    {form.imagem?<><img src={form.imagem} alt="Prévia do produto"/><span>Imagem selecionada</span></>:<span className="product-image-empty">Nenhuma imagem selecionada</span>}
    </label>
-   <div className="form-row product-extra-fields">
-    <label>Código / plaqueta<input value={form.patrimonio} onChange={e=>setForm({...form,patrimonio:e.target.value})} placeholder="Ex.: BB-001"/></label>
-    <label>Obra / localização<input required value={form.obra} onChange={e=>setForm({...form,obra:e.target.value})}/></label>
-    <label>Valor de aquisição<input type="number" min="0" step="0.01" value={form.valor} onChange={e=>setForm({...form,valor:e.target.value})}/></label>
-   </div>
   </div>
   <div className="modal-actions"><button type="button" className="secondary" onClick={()=>setModal('')}>Cancelar</button><button className="primary"><Save size={16}/> Salvar bem</button></div>
  </form></div>}
