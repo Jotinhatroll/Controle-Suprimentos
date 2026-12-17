@@ -26,6 +26,7 @@ const statusLabels = {
 
 export default function App() {
  const [page,setPage]=useState('Visão geral');
+ const [equipmentView,setEquipmentView]=useState('Produtos');
  const [items,setItems]=useState(()=>readLocalData('patrimonio-equipment',demo));
  const [movements,setMovements]=useState(()=>readLocalData('patrimonio-movements',[]));
  const [requests,setRequests]=useState([
@@ -306,12 +307,13 @@ export default function App() {
  const filtered=items.filter(x=>[x.patrimonio,x.nome,x.obra,x.status].join(' ').toLowerCase().includes(search.toLowerCase()));
  const total=items.length, maintenance=items.filter(x=>x.status==='Em manutenção').length, noTag=items.filter(x=>!x.patrimonio).length, costs=items.reduce((a,x)=>a+(Number(x.custo)||0),0);
  const productItems=buildProductRows(items,movements);
+ const filteredProducts=productItems.filter(product=>[product.nome,product.categoria,product.patrimonio,product.obra].join(' ').toLowerCase().includes(search.toLowerCase()));
  const nav=[['Visão geral',LayoutDashboard],['Equipamentos',Package],['Localização',MapPin],['Movimentações',ArrowRightLeft],['Manutenções',Wrench],['Relatórios',FileBarChart],['Usuários',Users]];
  if(!sessionChecked)return <div className="loading">Carregando sistema...</div>;
  if(hasSupabase&&!user)return <div className="login"><div className="login-card"><div className="brand-mark"><Boxes/></div><p className="eyebrow">DEPARTAMENTO DE SUPRIMENTOS</p><h1>Gestão Patrimonial</h1><p className="muted">Entre com seu usuário corporativo.</p><form onSubmit={signIn}><label>E-mail<input type="email" required value={login.email} onChange={e=>setLogin({...login,email:e.target.value})}/></label><label>Senha<input type="password" required value={login.password} onChange={e=>setLogin({...login,password:e.target.value})}/></label><button className="primary full">Entrar</button></form>{notice&&<p className="notice">{notice}</p>}</div></div>;
  return <div className="app"><aside className="sidebar"><div className="brand"><div className="brand-mark"><Boxes size={22}/></div><div><b>SUPRIMENTOS</b><small>GESTÃO PATRIMONIAL</small></div></div><div className="nav-label">MENU PRINCIPAL</div><nav>{nav.map(([name,Icon])=><button key={name} className={page===name?'nav-item active':'nav-item'} onClick={()=>setPage(name)}><Icon size={18}/>{name}</button>)}</nav><div className="sidebar-bottom"><div className="user-mini"><div className="avatar">S</div><div><b>{user?.email||'Equipe Suprimentos'}</b><small>{hasSupabase?'Usuário conectado':'Modo demonstração'}</small></div></div>{hasSupabase&&<button className="nav-item" onClick={signOut}><LogOut size={17}/> Sair</button>}</div></aside><main className="main"><header className="topbar"><div><span className="crumb">Suprimentos</span><span className="slash">/</span><b>{page}</b></div><div className="top-actions"><span className="connection"><i/> {hasSupabase?'Conectado':'Demonstração'}</span><button className="icon-btn" title="Notificações"><Bell size={18}/></button></div></header><div className="content"><div className="page-heading"><div><p className="eyebrow">CONTROLE E INTELIGÊNCIA</p><h1>{page}</h1><p className="muted">{page==='Visão geral'?'Acompanhe o patrimônio e as movimentações.':'Consulte e gerencie as informações do departamento.'}</p></div>{['Visão geral','Equipamentos'].includes(page)&&<button className="primary" onClick={()=>setModal('equipment')}><Plus size={17}/> Novo bem</button>}</div>
- {page==='Visão geral'&&<OverviewDashboard items={productItems} movements={movements} onSelect={setSelected}/>}
- {page==='Equipamentos'&&<section className="panel"><div className="panel-head"><div><h3>Bens cadastrados</h3><p>Registro individual por plaqueta patrimonial.</p></div></div><div className="toolbar"><div className="search"><Search size={17}/><input placeholder="Buscar por patrimônio, equipamento ou obra..." value={search} onChange={e=>setSearch(e.target.value)}/></div><button className="secondary" onClick={()=>setSearch('')}><RefreshCw size={15}/> Limpar</button></div><EquipmentTable items={filtered} onSelect={setSelected}/></section>}
+ {page==='Visão geral'&&<OverviewDashboard items={items} requests={requests} movements={movements} costs={costs} onSelect={setSelected} setPage={setPage} decide={decide}/>}
+ {page==='Equipamentos'&&<section className="panel inventory-panel"><div className="panel-head"><div><h3>Ferramentas e bens</h3><p>Resumo por produto ou cadastro individual por plaqueta.</p></div><div className="view-toggle"><button className={equipmentView==='Produtos'?'active':''} onClick={()=>setEquipmentView('Produtos')}>Produtos</button><button className={equipmentView==='Bens'?'active':''} onClick={()=>setEquipmentView('Bens')}>Bens individuais</button></div></div><div className="toolbar"><div className="search"><Search size={17}/><input placeholder="Buscar produto, patrimônio ou localização..." value={search} onChange={e=>setSearch(e.target.value)}/></div><button className="secondary" onClick={()=>setSearch('')}><RefreshCw size={15}/> Limpar</button></div>{equipmentView==='Produtos'?<ProductTable items={filteredProducts} onSelect={setSelected}/>:<EquipmentTable items={filtered} onSelect={setSelected}/>}<p className="muted note">Estoque e movimentações aparecem quando os dados correspondentes estão registrados.</p></section>}
  {page==='Localização'&&<section className="panel"><div className="panel-head"><div><h3>Localização dos equipamentos</h3><p>Visão atual por obra ou almoxarifado</p></div></div><EquipmentTable items={items} onSelect={setSelected}/></section>}
  {page==='Movimentações'&&<section className="panel"><div className="panel-head"><div><h3>Histórico de movimentações</h3><p>Transferências, empréstimos, devoluções, manutenções e baixas.</p></div></div><MovementTable movements={movements}/></section>}
  {page==='Manutenções'&&<section className="panel"><div className="panel-head"><div><h3>Fila de solicitações</h3><p>Somente Suprimentos pode aprovar ou reprovar.</p></div></div>{requests.map(r=><div className="request wide" key={r.id}><div className="request-top"><b>{r.id} — {r.equipment}</b><span className="pill amber">{r.status}</span></div><p>{r.description}</p><small>{r.origin} • {r.date}</small>{r.status==='Aguardando suprimentos'&&<div className="request-actions"><button className="approve" onClick={()=>decide(r.id,'Aprovada')}><CheckCircle2 size={14}/> Aprovar</button><button className="reject" onClick={()=>decide(r.id,'Reprovada')}>Reprovar</button></div>}</div>)}</section>}
@@ -374,6 +376,60 @@ function MovementTable({movements,emptyMessage='Nenhuma movimentação registrad
   </tbody></table>{movements.length===0&&<div className="empty">{emptyMessage}</div>}</div>;
 }
 
-function OverviewDashboard({items,movements,onSelect}) {
- return <section className="panel inventory-panel"><div className="panel-head"><div><h3>Produtos e patrimônio</h3><p>Resumo por produto cadastrado</p></div></div><ProductTable items={items} onSelect={onSelect}/><p className="muted note">Estoque e movimentações serão exibidos quando esses dados estiverem registrados.</p></section>;
+function OverviewDashboard({items,requests,movements,costs,onSelect,setPage,decide}) {
+ const total=items.length;
+ const inUse=items.filter(item=>item.status==='Em obra').length;
+ const maintenance=items.filter(item=>item.status==='Em manutenção').length;
+ const noTag=items.filter(item=>!item.patrimonio).length;
+ const locationCounts=new Map();
+ items.forEach(item=>locationCounts.set(item.obra||'Não definida',(locationCounts.get(item.obra||'Não definida')||0)+1));
+ const locations=[...locationCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5);
+ const maxLocationCount=Math.max(...locations.map(([,count])=>count),1);
+ const latestMovements=[...movements].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5);
+
+ return <>
+  <div className="dashboard-stats">
+   <DashboardStat icon={Package} label="Equipamentos cadastrados" value={total} tone="blue"/>
+   <DashboardStat icon={CheckCircle2} label="Em uso" value={inUse} tone="green"/>
+   <DashboardStat icon={Wrench} label="Em manutenção" value={maintenance} tone="amber"/>
+   <DashboardStat icon={AlertTriangle} label="Sem patrimônio" value={noTag} tone="purple"/>
+  </div>
+  <div className="dashboard-grid first-row">
+   <section className="panel overview-panel">
+    <div className="panel-head"><div><h3>Equipamentos recentes</h3><p>Últimos bens cadastrados</p></div><button className="text-btn" onClick={()=>setPage('Equipamentos')}>Ver todos <ArrowUpRight size={14}/></button></div>
+    <EquipmentTable items={items.slice(0,5)} onSelect={onSelect}/>
+   </section>
+   <section className="panel overview-panel maintenance-panel">
+    <div className="panel-head"><div><h3>Solicitações de manutenção</h3><p>Acompanhe e revise as solicitações</p></div><button className="text-btn" onClick={()=>setPage('Manutenções')}>Ver todas <ArrowUpRight size={14}/></button></div>
+    <div className="maintenance-list">
+     {requests.slice(0,3).map(request=><div className="request" key={request.id}>
+      <div className="request-top"><b>{request.id}</b><span className={request.status==='Aprovada'?'pill green':request.status==='Reprovada'?'pill red':'pill amber'}>{request.status}</span></div>
+      <strong>{request.equipment}</strong><p>{request.description}</p><small>{request.origin} • {request.date}</small>
+      {request.status==='Aguardando suprimentos'&&<div className="request-actions"><button className="approve" onClick={()=>decide(request.id,'Aprovada')}><CheckCircle2 size={14}/> Aprovar</button><button className="reject" onClick={()=>decide(request.id,'Reprovada')}>Reprovar</button></div>}
+     </div>)}
+     {requests.length===0&&<div className="empty">Nenhuma solicitação registrada.</div>}
+    </div>
+   </section>
+  </div>
+  <div className="dashboard-grid second-row">
+   <section className="panel overview-panel">
+    <div className="panel-head"><div><h3>Patrimônio por localização</h3><p>Distribuição atual dos bens</p></div></div>
+    <div className="dashboard-bars">{locations.map(([location,count])=><div className="dashboard-bar-row" key={location}><span>{location}</span><div><i style={{width:`${Math.round(count/maxLocationCount*100)}%`}}/></div><b>{count}</b></div>)}</div>
+    {locations.length===0&&<div className="empty">Nenhum equipamento cadastrado.</div>}
+   </section>
+   <section className="panel overview-panel">
+    <div className="panel-head"><div><h3>Últimas movimentações</h3><p>Transferências e alterações recentes</p></div><button className="text-btn" onClick={()=>setPage('Movimentações')}>Ver todas <ArrowUpRight size={14}/></button></div>
+    <MovementTable movements={latestMovements} emptyMessage="Nenhuma movimentação registrada."/>
+   </section>
+   <section className="panel overview-panel cost-panel">
+    <div className="panel-head"><div><h3>Custos de manutenção</h3><p>Total registrado</p></div></div>
+    <strong className="dashboard-cost">{money(costs)}</strong>
+    <p className="muted">O valor considera somente custos lançados no sistema.</p>
+   </section>
+  </div>
+ </>;
+}
+
+function DashboardStat({icon:Icon,label,value,tone}) {
+ return <div className="dashboard-stat"><div className={'dashboard-stat-icon '+tone}><Icon size={22}/></div><div className="dashboard-stat-copy"><strong>{value}</strong><span>{label}</span></div></div>;
 }
