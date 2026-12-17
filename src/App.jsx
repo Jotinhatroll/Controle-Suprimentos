@@ -5,7 +5,13 @@ import importedAssets from './data/patrimonio_praca_marista.json';
 
 const demo = importedAssets;
 const money = n => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const initialEquipmentForm = { patrimonio:'', nome:'', categoria:'Ferramenta elétrica', obra:'Almoxarifado central', setor:'', centroCusto:'', responsavel:'', valor:'', condicao:'Boa' };
+const initialEquipmentForm = {
+ patrimonio:'', nome:'', descricao:'', detalhe:'', descricaoEtiqueta:'', referencia1:'', referencia2:'',
+ marca:'', grupo:'MATERIAL PARA PROTEÇÕES COLETIVAS', unidade:'Unidade', checklist:'FVM - 19 - METAIS',
+ categoria:'Ferramenta', codigoBarras:'', ca:'', obra:'Almoxarifado central', setor:'',
+ centroCusto:'', responsavel:'', valor:'', condicao:'Boa', ativo:true, controladoPorItem:false,
+ retiradaUnica:false
+};
 
 function readLocalData(key, fallback) {
  try {
@@ -196,6 +202,8 @@ export default function App() {
     purchase_value: Number(form.valor || 0),
     condition: form.condicao,
     status: 'disponivel',
+    brand: form.marca || null,
+    notes: [form.descricao, form.detalhe, form.descricaoEtiqueta, form.referencia1, form.referencia2, form.grupo, form.unidade, form.checklist, form.codigoBarras, form.ca].filter(Boolean).join('\n'),
     created_by: user.id
    };
    const { error } = await supabase.from('equipment').insert(payload);
@@ -207,6 +215,20 @@ export default function App() {
     patrimonio:form.patrimonio,
     nome:form.nome,
     categoria:form.categoria,
+    descricao:form.descricao,
+    detalhe:form.detalhe,
+    descricaoEtiqueta:form.descricaoEtiqueta,
+    referencia1:form.referencia1,
+    referencia2:form.referencia2,
+    marca:form.marca,
+    grupo:form.grupo,
+    unidade:form.unidade,
+    checklist:form.checklist,
+    codigoBarras:form.codigoBarras,
+    ca:form.ca,
+    ativo:form.ativo,
+    controladoPorItem:form.controladoPorItem,
+    retiradaUnica:form.retiradaUnica,
     obra:form.obra,
     setor:form.setor,
     centroCusto:form.centroCusto,
@@ -308,26 +330,62 @@ export default function App() {
  const total=items.length, maintenance=items.filter(x=>x.status==='Em manutenção').length, noTag=items.filter(x=>!x.patrimonio).length, costs=items.reduce((a,x)=>a+(Number(x.custo)||0),0);
  const productItems=buildProductRows(items,movements);
  const filteredProducts=productItems.filter(product=>[product.nome,product.categoria,product.patrimonio,product.obra].join(' ').toLowerCase().includes(search.toLowerCase()));
- const nav=[['Visão geral',LayoutDashboard],['Equipamentos',Package],['Localização',MapPin],['Movimentações',ArrowRightLeft],['Manutenções',Wrench],['Relatórios',FileBarChart],['Usuários',Users]];
+ const nav=[['Visão geral',LayoutDashboard],['Patrimônio',Package],['Localização',MapPin],['Movimentações',ArrowRightLeft],['Manutenções',Wrench],['Relatórios',FileBarChart],['Usuários',Users]];
  if(!sessionChecked)return <div className="loading">Carregando sistema...</div>;
  if(hasSupabase&&!user)return <div className="login"><div className="login-card"><div className="brand-mark"><Boxes/></div><p className="eyebrow">DEPARTAMENTO DE SUPRIMENTOS</p><h1>Gestão Patrimonial</h1><p className="muted">Entre com seu usuário corporativo.</p><form onSubmit={signIn}><label>E-mail<input type="email" required value={login.email} onChange={e=>setLogin({...login,email:e.target.value})}/></label><label>Senha<input type="password" required value={login.password} onChange={e=>setLogin({...login,password:e.target.value})}/></label><button className="primary full">Entrar</button></form>{notice&&<p className="notice">{notice}</p>}</div></div>;
- return <div className="app"><aside className="sidebar"><div className="brand"><div className="brand-mark"><Boxes size={22}/></div><div><b>SUPRIMENTOS</b><small>GESTÃO PATRIMONIAL</small></div></div><div className="nav-label">MENU PRINCIPAL</div><nav>{nav.map(([name,Icon])=><button key={name} className={page===name?'nav-item active':'nav-item'} onClick={()=>setPage(name)}><Icon size={18}/>{name}</button>)}</nav><div className="sidebar-bottom"><div className="user-mini"><div className="avatar">S</div><div><b>{user?.email||'Equipe Suprimentos'}</b><small>{hasSupabase?'Usuário conectado':'Modo demonstração'}</small></div></div>{hasSupabase&&<button className="nav-item" onClick={signOut}><LogOut size={17}/> Sair</button>}</div></aside><main className="main"><header className="topbar"><div><span className="crumb">Suprimentos</span><span className="slash">/</span><b>{page}</b></div><div className="top-actions"><span className="connection"><i/> {hasSupabase?'Conectado':'Demonstração'}</span><button className="icon-btn" title="Notificações"><Bell size={18}/></button></div></header><div className="content"><div className="page-heading"><div><p className="eyebrow">CONTROLE E INTELIGÊNCIA</p><h1>{page}</h1><p className="muted">{page==='Visão geral'?'Acompanhe o patrimônio e as movimentações.':'Consulte e gerencie as informações do departamento.'}</p></div>{['Visão geral','Equipamentos'].includes(page)&&<button className="primary" onClick={()=>setModal('equipment')}><Plus size={17}/> Novo bem</button>}</div>
+ return <div className="app"><aside className="sidebar"><div className="brand"><div className="brand-mark"><Boxes size={22}/></div><div><b>SUPRIMENTOS</b><small>GESTÃO PATRIMONIAL</small></div></div><div className="nav-label">MENU PRINCIPAL</div><nav>{nav.map(([name,Icon])=><button key={name} className={page===name?'nav-item active':'nav-item'} onClick={()=>setPage(name)}><Icon size={18}/>{name}</button>)}</nav><div className="sidebar-bottom"><div className="user-mini"><div className="avatar">S</div><div><b>{user?.email||'Equipe Suprimentos'}</b><small>{hasSupabase?'Usuário conectado':'Modo demonstração'}</small></div></div>{hasSupabase&&<button className="nav-item" onClick={signOut}><LogOut size={17}/> Sair</button>}</div></aside><main className="main"><header className="topbar"><div><span className="crumb">Suprimentos</span><span className="slash">/</span><b>{page}</b></div><div className="top-actions"><span className="connection"><i/> {hasSupabase?'Conectado':'Demonstração'}</span><button className="icon-btn" title="Notificações"><Bell size={18}/></button></div></header> <div className="content"><div className="page-heading"><div><p className="eyebrow">CONTROLE E INTELIGÊNCIA</p><h1>{page}</h1><p className="muted">{page==='Visão geral'?'Acompanhe o patrimônio e as movimentações.':'Consulte e gerencie as informações do departamento.'}</p></div>{['Visão geral','Patrimônio'].includes(page)&&<button className="primary" onClick={()=>setModal('equipment')}><Plus size={17}/> Novo bem</button>}</div>
  {page==='Visão geral'&&<OverviewDashboard items={items} requests={requests} movements={movements} costs={costs} onSelect={setSelected} setPage={setPage} decide={decide}/>}
- {page==='Equipamentos'&&<section className="panel inventory-panel"><div className="panel-head"><div><h3>Ferramentas e bens</h3><p>Resumo por produto ou cadastro individual por plaqueta.</p></div><div className="view-toggle"><button className={equipmentView==='Produtos'?'active':''} onClick={()=>setEquipmentView('Produtos')}>Produtos</button><button className={equipmentView==='Bens'?'active':''} onClick={()=>setEquipmentView('Bens')}>Bens individuais</button></div></div><div className="toolbar"><div className="search"><Search size={17}/><input placeholder="Buscar produto, patrimônio ou localização..." value={search} onChange={e=>setSearch(e.target.value)}/></div><button className="secondary" onClick={()=>setSearch('')}><RefreshCw size={15}/> Limpar</button></div>{equipmentView==='Produtos'?<ProductTable items={filteredProducts} onSelect={setSelected}/>:<EquipmentTable items={filtered} onSelect={setSelected}/>}<p className="muted note">Estoque e movimentações aparecem quando os dados correspondentes estão registrados.</p></section>}
+ {page==='Patrimônio'&&<section className="panel inventory-panel"><div className="panel-head"><div><h3>Ferramentas e bens</h3><p>Resumo por produto ou cadastro individual por plaqueta.</p></div><div className="view-toggle"><button className={equipmentView==='Produtos'?'active':''} onClick={()=>setEquipmentView('Produtos')}>Produtos</button><button className={equipmentView==='Bens'?'active':''} onClick={()=>setEquipmentView('Bens')}>Bens individuais</button></div></div><div className="toolbar"><div className="search"><Search size={17}/><input placeholder="Buscar produto, patrimônio ou localização..." value={search} onChange={e=>setSearch(e.target.value)}/></div><button className="secondary" onClick={()=>setSearch('')}><RefreshCw size={15}/> Limpar</button></div>{equipmentView==='Produtos'?<ProductTable items={filteredProducts} onSelect={setSelected}/>:<EquipmentTable items={filtered} onSelect={setSelected}/>}<p className="muted note">Estoque e movimentações aparecem quando os dados correspondentes estão registrados.</p></section>}
  {page==='Localização'&&<section className="panel"><div className="panel-head"><div><h3>Localização dos equipamentos</h3><p>Visão atual por obra ou almoxarifado</p></div></div><EquipmentTable items={items} onSelect={setSelected}/></section>}
  {page==='Movimentações'&&<section className="panel"><div className="panel-head"><div><h3>Histórico de movimentações</h3><p>Transferências, empréstimos, devoluções, manutenções e baixas.</p></div></div><MovementTable movements={movements}/></section>}
  {page==='Manutenções'&&<section className="panel"><div className="panel-head"><div><h3>Fila de solicitações</h3><p>Somente Suprimentos pode aprovar ou reprovar.</p></div></div>{requests.map(r=><div className="request wide" key={r.id}><div className="request-top"><b>{r.id} — {r.equipment}</b><span className="pill amber">{r.status}</span></div><p>{r.description}</p><small>{r.origin} • {r.date}</small>{r.status==='Aguardando suprimentos'&&<div className="request-actions"><button className="approve" onClick={()=>decide(r.id,'Aprovada')}><CheckCircle2 size={14}/> Aprovar</button><button className="reject" onClick={()=>decide(r.id,'Reprovada')}>Reprovar</button></div>}</div>)}</section>}
  {page==='Relatórios'&&<section className="panel"><div className="panel-head"><div><h3>Resumo patrimonial</h3><p>Indicadores calculados com os registros disponíveis.</p></div></div><div className="report-grid"><div><small>Quantidade cadastrada</small><b>{total}</b></div><div><small>Sem identificação</small><b>{noTag}</b></div><div><small>Em manutenção</small><b>{maintenance}</b></div><div><small>Custo registrado</small><b>{money(costs)}</b></div></div><p className="muted note">Exportação Excel/PDF e filtros avançados serão implementados na próxima etapa.</p></section>}
  {page==='Usuários'&&<section className="panel"><div className="panel-head"><div><h3>Perfis e permissões</h3><p>Modelo inicial de acesso.</p></div></div><div className="permissions"><p><b>Administrador</b><span>Gerencia usuários e configurações.</span></p><p><b>Suprimentos</b><span>Gerencia patrimônio e aprova/reprova manutenções.</span></p><p><b>Obra</b><span>Consulta equipamentos e abre solicitações de manutenção.</span></p><p><b>Consulta</b><span>Visualiza informações autorizadas.</span></p></div><p className="muted note">A aplicação de permissões reais é controlada pelo banco de dados (RLS), não apenas pela interface.</p></section>}
  </div></main>
- {modal==='equipment'&&<div className="overlay"><form className="modal" onSubmit={addEquipment}>
-  <div className="modal-head"><div><h2>Novo bem</h2><p>Cadastre cada item individualmente.</p></div><button type="button" className="icon-btn" onClick={()=>setModal('')}><X/></button></div>
-  <label>Código / plaqueta<input value={form.patrimonio} onChange={e=>setForm({...form,patrimonio:e.target.value})} placeholder="Ex.: BB-001"/></label>
-  <label>Nome do bem<input required value={form.nome} onChange={e=>setForm({...form,nome:e.target.value})} placeholder="Nome e descrição do bem"/></label>
-  <div className="form-row"><label>Categoria<select value={form.categoria} onChange={e=>setForm({...form,categoria:e.target.value})}><option>Ferramenta elétrica</option><option>Máquina</option><option>Equipamento</option><option>Ferramenta manual</option><option>Informática</option><option>Mobiliário</option><option>Outro</option></select></label><label>Valor de aquisição<input type="number" min="0" step="0.01" value={form.valor} onChange={e=>setForm({...form,valor:e.target.value})}/></label></div>
-  <div className="form-row"><label>Setor<input value={form.setor} onChange={e=>setForm({...form,setor:e.target.value})} placeholder="Ex.: Engenharia"/></label><label>Centro de custo<input value={form.centroCusto} onChange={e=>setForm({...form,centroCusto:e.target.value})} placeholder="Ex.: CC-100"/></label></div>
-  <div className="form-row"><label>Responsável{hasSupabase?<select value={form.responsavel} onChange={e=>setForm({...form,responsavel:e.target.value})}><option value="">Não atribuído</option>{profiles.map(profile=><option key={profile.id} value={profile.id}>{profile.full_name}</option>)}</select>:<input value={form.responsavel} onChange={e=>setForm({...form,responsavel:e.target.value})} placeholder="Nome do responsável"/>}</label><label>Obra / localização<input required value={form.obra} onChange={e=>setForm({...form,obra:e.target.value})} placeholder="Obra ou almoxarifado"/></label></div>
-  <label>Estado de conservação<select value={form.condicao} onChange={e=>setForm({...form,condicao:e.target.value})}><option>Boa</option><option>Atenção</option><option>Sem identificação</option><option>Inoperante</option></select></label>
+ {modal==='equipment'&&<div className="overlay"><form className="modal product-modal" onSubmit={addEquipment}>
+  <div className="product-modal-title"><h2>Produto</h2><button type="button" className="icon-btn" onClick={()=>setModal('')}><X size={18}/></button></div>
+  <div className="product-form">
+   <div className="product-form-columns">
+    <div>
+     <label>Nome<input required value={form.nome} onChange={e=>setForm({...form,nome:e.target.value})} placeholder="Nome do produto"/></label>
+     <label>Detalhe<input value={form.detalhe} onChange={e=>setForm({...form,detalhe:e.target.value})} placeholder="Ex.: 70 X 100 MM - 4 METROS"/></label>
+     <div className="form-row">
+      <label>Descrição Etiqueta<input value={form.descricaoEtiqueta} onChange={e=>setForm({...form,descricaoEtiqueta:e.target.value})}/></label>
+      <label>Referência 1<input value={form.referencia1} onChange={e=>setForm({...form,referencia1:e.target.value})}/></label>
+      <label>Referência 2<input value={form.referencia2} onChange={e=>setForm({...form,referencia2:e.target.value})}/></label>
+     </div>
+     <div className="form-row product-grid-4">
+      <label>Marca<input value={form.marca} onChange={e=>setForm({...form,marca:e.target.value})}/></label>
+      <label>Grupo<input value={form.grupo} onChange={e=>setForm({...form,grupo:e.target.value})}/></label>
+      <label>Unidade<select value={form.unidade} onChange={e=>setForm({...form,unidade:e.target.value})}><option>Unidade</option><option>Metro</option><option>Pacote</option><option>Caixa</option><option>Conjunto</option></select></label>
+      <label>Checklist<input value={form.checklist} onChange={e=>setForm({...form,checklist:e.target.value})}/></label>
+     </div>
+     <div className="form-row product-grid-3">
+      <label>Tipo de Produto<select value={form.categoria} onChange={e=>setForm({...form,categoria:e.target.value})}><option>Ferramenta</option><option>Máquina</option><option>Equipamento</option><option>Ferramenta elétrica</option><option>Informática</option><option>Mobiliário</option><option>Outro</option></select></label>
+      <label>Código de Barras (Patrimônio)<input value={form.codigoBarras} onChange={e=>setForm({...form,codigoBarras:e.target.value})} placeholder="Gerar"/></label>
+      <label>C.A.<input value={form.ca} onChange={e=>setForm({...form,ca:e.target.value})}/></label>
+     </div>
+    </div>
+    <div className="product-description">
+     <label>Descrição<textarea rows="5" value={form.descricao} onChange={e=>setForm({...form,descricao:e.target.value})}/></label>
+    </div>
+   </div>
+   <div className="product-options">
+    <label className="check-label"><input type="checkbox" checked={form.ativo} onChange={e=>setForm({...form,ativo:e.target.checked})}/> Ativo</label>
+    <label className="check-label"><input type="checkbox" checked={form.controladoPorItem} onChange={e=>setForm({...form,controladoPorItem:e.target.checked})}/> Controlado por item</label>
+    <label className="check-label"><input type="checkbox" checked={form.retiradaUnica} onChange={e=>setForm({...form,retiradaUnica:e.target.checked})}/> Retirada única <span title="Retirada única">ⓘ</span></label>
+   </div>
+   <h3 className="product-images-title">Imagens</h3>
+   <label className="product-image-drop">
+    <input type="file" accept="image/*" hidden/>
+    <span className="product-image-empty">Nenhuma imagem selecionada</span>
+   </label>
+   <div className="form-row product-extra-fields">
+    <label>Código / plaqueta<input value={form.patrimonio} onChange={e=>setForm({...form,patrimonio:e.target.value})} placeholder="Ex.: BB-001"/></label>
+    <label>Obra / localização<input required value={form.obra} onChange={e=>setForm({...form,obra:e.target.value})}/></label>
+    <label>Valor de aquisição<input type="number" min="0" step="0.01" value={form.valor} onChange={e=>setForm({...form,valor:e.target.value})}/></label>
+   </div>
+  </div>
   <div className="modal-actions"><button type="button" className="secondary" onClick={()=>setModal('')}>Cancelar</button><button className="primary"><Save size={16}/> Salvar bem</button></div>
  </form></div>}
  {selected&&<div className="overlay" onClick={()=>setSelected(null)}><div className="modal detail" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><p className="eyebrow">FICHA PATRIMONIAL</p><h2>{selected.nome}</h2></div><button className="icon-btn" onClick={()=>setSelected(null)}><X/></button></div><div className="detail-grid"><div><small>Código / plaqueta</small><b>{selected.patrimonio||'Sem identificação'}</b></div><div><small>Identificador interno</small><b>{selected.id}</b></div><div><small>Localização</small><b>{selected.obra}</b></div><div><small>Setor</small><b>{selected.setor||'—'}</b></div><div><small>Centro de custo</small><b>{selected.centroCusto||'—'}</b></div><div><small>Responsável</small><b>{selected.responsavel||'—'}</b></div><div><small>Situação</small><b>{selected.status}</b></div><div><small>Estado de conservação</small><b>{selected.condicao||'—'}</b></div><div><small>Valor de aquisição</small><b>{money(selected.valor)}</b></div></div><div className="modal-actions"><button className="secondary" onClick={()=>setModal('movement')}>Registrar movimentação</button></div><h3 className="history-title">Histórico deste bem</h3><MovementTable movements={movements.filter(m=>m.equipmentId===selected.id)} emptyMessage="Nenhuma movimentação registrada."/></div></div>}
@@ -389,14 +447,14 @@ function OverviewDashboard({items,requests,movements,costs,onSelect,setPage,deci
 
  return <>
   <div className="dashboard-stats">
-   <DashboardStat icon={Package} label="Equipamentos cadastrados" value={total} tone="blue"/>
+   <DashboardStat icon={Package} label="Patrimônio cadastrado" value={total} tone="blue"/>
    <DashboardStat icon={CheckCircle2} label="Em uso" value={inUse} tone="green"/>
    <DashboardStat icon={Wrench} label="Em manutenção" value={maintenance} tone="amber"/>
    <DashboardStat icon={AlertTriangle} label="Sem patrimônio" value={noTag} tone="purple"/>
   </div>
   <div className="dashboard-grid first-row">
    <section className="panel overview-panel">
-    <div className="panel-head"><div><h3>Equipamentos recentes</h3><p>Últimos bens cadastrados</p></div><button className="text-btn" onClick={()=>setPage('Equipamentos')}>Ver todos <ArrowUpRight size={14}/></button></div>
+    <div className="panel-head"><div><h3>Patrimônio recente</h3><p>Últimos bens cadastrados</p></div><button className="text-btn" onClick={()=>setPage('Patrimônio')}>Ver todos <ArrowUpRight size={14}/></button></div>
     <EquipmentTable items={items.slice(0,5)} onSelect={onSelect}/>
    </section>
    <section className="panel overview-panel maintenance-panel">
