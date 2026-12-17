@@ -4,7 +4,8 @@ MVP inicial em React + Vite + Supabase. O projeto separa o controle patrimonial 
 
 ## O que já existe nesta versão
 - Interface web responsiva com dashboard, lista de equipamentos, localização, fila de manutenção, relatórios-resumo e perfis.
-- Cadastro de equipamentos em modo demonstração.
+- Cadastro individual de bens com plaqueta, categoria, setor, centro de custo, responsável, localização e conservação.
+- Histórico de transferências, empréstimos, devoluções, manutenções e baixas, persistido no navegador em modo demonstração ou no Supabase.
 - Conexão opcional com Supabase via `.env`.
 - Estrutura SQL inicial com equipamentos, obras, movimentações, solicitações, registros de manutenção, perfis e auditoria.
 - Regra de segurança no banco: somente `admin` ou `suprimentos` pode aprovar/reprovar solicitações.
@@ -24,10 +25,11 @@ O workflow `.github/workflows/deploy.yml` compila e publica o aplicativo automat
 ## Configurar Supabase
 1. Crie um projeto Supabase.
 2. No SQL Editor, execute `supabase/schema.sql`.
-3. Em Authentication, habilite e cadastre os usuários.
-4. Insira um registro em `profiles` para cada usuário, com o mesmo UUID do Auth e o perfil apropriado.
-5. Configure `.env` com a URL e a chave `anon` pública do projeto.
-6. Reinicie o Vite.
+3. Para um banco criado anteriormente, execute também `supabase/migrations/20261217_equipment_registration_and_movements.sql`.
+4. Em Authentication, habilite e cadastre os usuários.
+5. Insira um registro em `profiles` para cada usuário, com o mesmo UUID do Auth e o perfil apropriado.
+6. Configure `.env` com a URL e a chave `anon` pública do projeto.
+7. Reinicie o Vite.
 
 **Não coloque a chave `service_role` no navegador.** Ela é secreta.
 
